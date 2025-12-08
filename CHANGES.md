@@ -1,6 +1,6 @@
 # Changes and Fixes
 
-## Branch: `feature/openapi-only-mode` - Pure OpenAPI Implementation ✅ RECOMMENDED
+## Branch: `feature/openapi-only-mode` - Pure OpenAPI Implementation
 
 This branch implements **pure OpenAPI mode** - a clean, direct approach using only TickTick's official OpenAPI v1.
 
@@ -285,10 +285,6 @@ If you're using `fix/openapi-fallback-for-signin-503`:
    git checkout feature/openapi-only-mode
    ```
 
-2. Restart Claude Desktop (no other changes needed)
-
-Everything will work the same, just faster and cleaner.
-
 ## Compatibility
 
 - ✅ All MCP tools work identically
@@ -307,31 +303,3 @@ OpenAPI v1 provides:
 - ❌ Focus/Pomo timers (not in OpenAPI v1)
 - ❌ Some advanced task features
 
-For 95% of use cases, OpenAPI v1 has everything needed.
-
-## Recommendations
-
-**Use this branch (`feature/openapi-only-mode`) if:**
-- You want the most reliable, stable solution
-- You prefer official APIs over reverse-engineered ones
-- You value simplicity and maintainability
-- You want faster startup times
-- You only need tasks, projects, and tags
-
-**Use fallback branch if:**
-- You need to maintain both client options
-- You want maximum backward compatibility
-- You're okay with additional complexity
-
-**Use upstream main if:**
-- TickTick fixes their signin endpoint
-- You need internal API v2 exclusive features
-- You're willing to patch the library when it breaks
-
-## Future Work
-
-If TickTick's signin endpoint is fixed, this branch will still be the recommended approach because:
-- Official APIs are more stable than reverse-engineered ones
-- OAuth-only is more secure than username/password
-- Simpler code is easier to maintain
-- No dependency on internal endpoint reliability
