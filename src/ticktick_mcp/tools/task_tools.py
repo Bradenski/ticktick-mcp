@@ -801,45 +801,20 @@ async def ticktick_get_all(search: str) -> str:
         if not client:
             raise ToolLogicError("TickTick client is not available.")
 
-        # Get all tasks initially treats search as case-sensitive
         search_lower = search.lower()
 
-        # Check if using OpenAPI client
-        if TickTickClientSingleton.is_openapi_mode():
-            # OpenAPI mode - use direct API calls
-            if search_lower == "tasks":
-                all_items = _get_all_tasks_from_ticktick()
-                return format_response(all_items)
-            elif search_lower == "projects":
-                projects = client.get_projects()
-                return format_response(projects)
-            elif search_lower == "tags":
-                tags = client.get_tags()
-                return format_response(tags)
-            else:
-                return format_response({"error": f"Invalid search type: {search}"})
+        # OpenAPI client - use direct API calls
+        if search_lower == "tasks":
+            all_items = _get_all_tasks_from_ticktick()
+            return format_response(all_items)
+        elif search_lower == "projects":
+            projects = client.get_projects()
+            return format_response(projects)
+        elif search_lower == "tags":
+            tags = client.get_tags()
+            return format_response(tags)
         else:
-            # Traditional client - use state-based approach
-            client.sync()
-            if search_lower == "tasks":
-                all_items = _get_all_tasks_from_ticktick()
-                return format_response(all_items)
-            elif search_lower == "projects":
-                # Check if state is empty and use OpenAPI fallback
-                if not client.state.get('projects'):
-                    oauth_manager = TickTickClientSingleton.get_oauth_manager()
-                    if oauth_manager:
-                        from ..openapi_client import TickTickOpenAPIClient
-                        temp_client = TickTickOpenAPIClient(oauth_manager)
-                        projects = temp_client.get_projects()
-                        return format_response(projects)
-                projects = [ { "id": client.inbox_id, "name": "Inbox" } ] + client.state['projects']
-                return format_response(projects)
-            elif search_lower == "tags":
-                all_items = client.state['tags']
-                return format_response(all_items)
-            else:
-                return format_response({"error": f"Invalid search type: {search}"})
+            return format_response({"error": f"Invalid search type: {search}. Valid types: tasks, projects, tags"})
     except Exception as e:
         logging.error(f"Failed to get all items of type {search}: {e}", exc_info=True)
         return format_response({"error": f"Failed to get all items of type {search}: {e}"})

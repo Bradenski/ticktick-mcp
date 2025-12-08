@@ -47,73 +47,24 @@ def require_ticktick_client(func):
 
 # --- Internal Helper to Get All Tasks --- #
 def _get_all_tasks_from_ticktick() -> List[TaskObject]:
-    """Internal helper to fetch all *uncompleted* tasks from all projects."""
+    """
+    Internal helper to fetch all *uncompleted* tasks from all projects.
+
+    Uses OpenAPI client to fetch tasks from all projects.
+    """
     client = TickTickClientSingleton.get_client()
     if not client:
         logging.error("_get_all_tasks_from_ticktick called when client is not initialized.")
         raise ConnectionError("TickTick client not initialized.")
 
-    # Check if using OpenAPI client
-    if TickTickClientSingleton.is_openapi_mode():
-        from .openapi_client import TickTickOpenAPIClient
-        logging.debug("Using OpenAPI client to fetch tasks")
-        try:
-            # Get all tasks from all projects using OpenAPI
-            all_tasks = client.get_tasks()
-            logging.info(f"Found {len(all_tasks)} total uncompleted tasks (OpenAPI).")
-            return all_tasks
-        except Exception as e:
-            logging.error(f"Failed to get tasks via OpenAPI: {e}", exc_info=True)
-            return []
-
-    # Traditional client - use state-based approach
-    all_tasks = []
     try:
-        projects_state = client.state.get('projects', [])
+        # Get all tasks from all projects using OpenAPI
+        all_tasks = client.get_tasks()
+        logging.info(f"Found {len(all_tasks)} total uncompleted tasks.")
+        return all_tasks
     except Exception as e:
-        logging.error(f"Error accessing client state for projects: {e}", exc_info=True)
-        projects_state = []
-
-    # If state is empty, try using OpenAPI with the OAuth manager
-    if not projects_state:
-        logging.warning("Client state is empty, attempting to use OpenAPI fallback")
-        oauth_manager = TickTickClientSingleton.get_oauth_manager()
-        if oauth_manager:
-            try:
-                from .openapi_client import TickTickOpenAPIClient
-                temp_client = TickTickOpenAPIClient(oauth_manager)
-                all_tasks = temp_client.get_tasks()
-                logging.info(f"Found {len(all_tasks)} total uncompleted tasks (OpenAPI fallback).")
-                return all_tasks
-            except Exception as e:
-                logging.error(f"OpenAPI fallback also failed: {e}", exc_info=True)
-                return []
-
-    # Get unique project IDs from state, add inbox ID
-    project_ids = {p.get('id') for p in projects_state if p.get('id')}
-    try:
-        if hasattr(client, 'inbox_id') and client.inbox_id:
-            project_ids.add(client.inbox_id)
-    except Exception as e:
-        logging.error(f"Error accessing client inbox_id: {e}", exc_info=True)
-
-    logging.debug(f"Fetching uncompleted tasks from {len(project_ids)} projects...")
-    for project_id in project_ids:
-        try:
-            # get_from_project fetches *uncompleted* tasks for a project
-            tasks_in_project = client.task.get_from_project(project_id)
-            if tasks_in_project:
-                 if isinstance(tasks_in_project, list):
-                     all_tasks.extend(tasks_in_project)
-                 elif isinstance(tasks_in_project, dict):
-                     all_tasks.append(tasks_in_project)
-                 else:
-                    logging.warning(f"Unexpected data type received from get_from_project for {project_id}: {type(tasks_in_project)}")
-        except Exception as e:
-            logging.warning(f"Failed to get tasks for project {project_id}: {e}")
-
-    logging.info(f"Found {len(all_tasks)} total uncompleted tasks.")
-    return all_tasks
+        logging.error(f"Failed to get tasks via OpenAPI: {e}", exc_info=True)
+        return []
 
 # --- Helper for Due Date Parsing --- #
 def _parse_due_date(due_date_str: Optional[str]) -> Optional[datetime.date]:
